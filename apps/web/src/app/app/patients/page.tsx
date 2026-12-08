@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { UserPlus } from "lucide-react";
 import { Button, DataTable, Input, StatusBadge, type DataTableColumn } from "@yarvo/ui";
 import { apiFetch } from "@yarvo/api-client";
 
@@ -54,16 +55,19 @@ export default function PatientsListPage() {
   }, [search]);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-6 py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4E7EC] pb-5">
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[#172033]">Patients</h1>
           <p className="mt-1 text-sm text-[#667085]">
             Search by patient name or exact 10-digit mobile number.
           </p>
         </div>
-        <Link href="/app/appointments">
-          <Button variant="outline">Back to Appointments</Button>
+        <Link href="/app/patients/new">
+          <Button size="sm">
+            <UserPlus className="h-4 w-4" />
+            Register Patient
+          </Button>
         </Link>
       </header>
 
@@ -91,8 +95,8 @@ export default function PatientsListPage() {
         keyExtractor={(r) => r.id}
         loading={loading}
         emptyTitle="No matching patients"
-        emptyDescription="Try another name or 10-digit mobile number."
+        emptyDescription="Try another name or 10-digit mobile number, or register a new patient."
       />
-    </main>
+    </div>
   );
 }

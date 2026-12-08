@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Button, Input, Toast } from "@yarvo/ui";
+import { AuthSplitShell } from "@/components/auth/AuthSplitShell";
 import { createSupabaseBrowserClient } from "@/infrastructure/supabase/client";
 
 export default function ForgotPasswordPage() {
@@ -29,45 +30,40 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
-      <div className="rounded-[12px] border border-[#E4E7EC] bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold text-[#172033]">Reset password</h1>
-        <p className="mt-1 text-sm text-[#667085]">
-          Enter your email to receive a password reset link.
-        </p>
-        {error && (
-          <div className="mt-4">
-            <Toast variant="error" title="Request failed" description={error} />
-          </div>
-        )}
-        {sent ? (
-          <div className="mt-6">
-            <Toast
-              variant="success"
-              title="Reset link sent"
-              description="Check your inbox for password reset instructions."
-            />
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <Input
-              label="Email address"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <Button type="submit" loading={loading} className="w-full">
-              Send reset link
-            </Button>
-          </form>
-        )}
-        <p className="mt-6 text-center text-xs text-[#667085]">
-          <Link href="/login" className="text-[#315CFF] hover:underline">
-            Back to sign in
-          </Link>
-        </p>
-      </div>
-    </main>
+    <AuthSplitShell
+      title="Reset your password"
+      subtitle="Enter your work email to receive a secure password reset link."
+    >
+      {error && (
+        <div className="mb-4">
+          <Toast variant="error" title="Request failed" description={error} />
+        </div>
+      )}
+      {sent ? (
+        <Toast
+          variant="success"
+          title="Reset link sent"
+          description="Check your inbox for password reset instructions."
+        />
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Input
+            label="Email address"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <Button type="submit" loading={loading} className="w-full">
+            Send reset link
+          </Button>
+        </form>
+      )}
+      <p className="mt-6 text-center text-xs text-[#667085]">
+        <Link href="/login" className="font-medium text-[#315CFF] hover:underline">
+          Back to sign in
+        </Link>
+      </p>
+    </AuthSplitShell>
   );
 }

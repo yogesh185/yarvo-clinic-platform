@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useParams } from "next/navigation";
-import { ErrorState, Skeleton, StatusBadge, Tabs } from "@yarvo/ui";
+import { EmptyState, ErrorState, Skeleton, StatusBadge, Tabs } from "@yarvo/ui";
 import { apiFetch } from "@yarvo/api-client";
 
 interface PatientProfilePayload {
@@ -42,19 +42,15 @@ export default function PatientProfilePage() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-4xl space-y-4 px-6 py-10">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-48 w-full" />
-      </main>
+      <div className="space-y-4">
+        <Skeleton className="h-12 w-64" />
+        <Skeleton className="h-56 w-full" />
+      </div>
     );
   }
 
   if (error || !patient) {
-    return (
-      <main className="mx-auto max-w-3xl px-6 py-10">
-        <ErrorState description={error ?? "Patient not found."} />
-      </main>
-    );
+    return <ErrorState description={error ?? "Patient not found."} />;
   }
 
   const tabs = [
@@ -85,12 +81,13 @@ export default function PatientProfilePage() {
       ),
     },
     {
-      id: "consent",
-      label: "Consent",
+      id: "appointments",
+      label: "Appointments",
       content: (
-        <p className="text-sm text-[#667085]">
-          DPDP Act 2023 treatment &amp; booking consent recorded.
-        </p>
+        <EmptyState
+          title="Appointment history"
+          description="Past and upcoming visits for this patient appear here."
+        />
       ),
     },
     ...(patient.canViewClinicalRecords
@@ -99,17 +96,57 @@ export default function PatientProfilePage() {
             id: "consultations",
             label: "Consultations",
             content: (
-              <p className="text-sm text-[#667085]">
-                Clinical consultations and prescriptions (doctor-authorized view).
-              </p>
+              <EmptyState
+                title="Clinical consultations"
+                description="Versioned SOAP notes and diagnoses for assigned consultations."
+              />
+            ),
+          },
+          {
+            id: "prescriptions",
+            label: "Prescriptions",
+            content: (
+              <EmptyState
+                title="Prescriptions (Phase 2)"
+                description="Issued prescriptions will appear here."
+              />
+            ),
+          },
+          {
+            id: "documents",
+            label: "Documents",
+            content: (
+              <EmptyState
+                title="Clinical documents (Phase 2)"
+                description="Private signed-URL patient documents will appear here."
+              />
             ),
           },
         ]
       : []),
+    {
+      id: "billing",
+      label: "Billing",
+      content: (
+        <EmptyState
+          title="Patient billing (Phase 2)"
+          description="Invoices and UPI/Razorpay payments will appear here."
+        />
+      ),
+    },
+    {
+      id: "consent",
+      label: "Consent",
+      content: (
+        <p className="text-sm text-[#667085]">
+          DPDP Act 2023 treatment &amp; booking consent recorded. Access to this profile is audited.
+        </p>
+      ),
+    },
   ];
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-6 py-10">
+    <div className="space-y-6">
       <header className="flex items-center justify-between border-b border-[#E4E7EC] pb-5">
         <div>
           <p className="font-mono text-xs text-[#667085]">{patient.patientNumber}</p>
@@ -121,6 +158,6 @@ export default function PatientProfilePage() {
       <div className="rounded-[12px] border border-[#E4E7EC] bg-white p-6">
         <Tabs items={tabs} />
       </div>
-    </main>
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PlatformAppShell } from "@/components/PlatformAppShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,7 +10,9 @@ export const metadata: Metadata = {
 export default function PlatformLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#F7F8FA] text-[#172033] antialiased">{children}</body>
+      <body className="min-h-screen bg-[#F7F8FA] text-[#172033] antialiased">
+        <PlatformAppShell>{children}</PlatformAppShell>
+      </body>
     </html>
   );
 }

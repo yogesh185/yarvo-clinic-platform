@@ -9,6 +9,7 @@ import {
   ErrorState,
   StatusBadge,
   Toast,
+  cn,
   type DataTableColumn,
 } from "@yarvo/ui";
 import { apiFetch } from "@yarvo/api-client";
@@ -25,8 +26,11 @@ interface AppointmentRow {
   clinic_services: { id: string; name: string } | null;
 }
 
+const STATUS_FILTERS = ["all", "confirmed", "checked_in", "in_consultation", "completed"] as const;
+
 export default function ReceptionistAppointmentsPage() {
   const [appointments, setAppointments] = React.useState<AppointmentRow[]>([]);
+  const [filter, setFilter] = React.useState<(typeof STATUS_FILTERS)[number]>("all");
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [selected, setSelected] = React.useState<AppointmentRow | null>(null);
@@ -35,7 +39,8 @@ export default function ReceptionistAppointmentsPage() {
   const load = React.useCallback(async () => {
     setLoading(true);
     setError(null);
-    const res = await apiFetch<{ appointments: AppointmentRow[] }>("/api/v1/appointments");
+    const qs = filter === "all" ? "" : `?status=${filter}`;
+    const res = await apiFetch<{ appointments: AppointmentRow[] }>(`/api/v1/appointments${qs}`);
     if (res.error || !res.data) {
       setError(res.error?.message ?? "Unable to load appointments.");
       setLoading(false);
@@ -43,7 +48,7 @@ export default function ReceptionistAppointmentsPage() {
     }
     setAppointments(res.data.appointments);
     setLoading(false);
-  }, []);
+  }, [filter]);
 
   React.useEffect(() => {
     void load();
@@ -123,18 +128,31 @@ export default function ReceptionistAppointmentsPage() {
   ];
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-6 py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4E7EC] pb-5">
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[#172033]">Reception &amp; Appointments</h1>
           <p className="mt-1 text-sm text-[#667085]">
-            Manage today&apos;s schedule, check-ins, and appointment statuses.
+            Filter by status, check in arriving patients, and manage today&apos;s schedule.
           </p>
         </div>
-        <div className="flex gap-3">
-          <Link href="/app/patients">
-            <Button variant="outline">Patients</Button>
-          </Link>
+
+        <div className="flex flex-wrap gap-1.5">
+          {STATUS_FILTERS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setFilter(s)}
+              className={cn(
+                "rounded-full px-3 py-1 text-xs font-medium capitalize transition-colors",
+                filter === s
+                  ? "bg-[#315CFF] text-white"
+                  : "border border-[#E4E7EC] bg-white text-[#667085] hover:text-[#172033]",
+              )}
+            >
+              {s.replace("_", " ")}
+            </button>
+          ))}
         </div>
       </header>
 
@@ -155,7 +173,7 @@ export default function ReceptionistAppointmentsPage() {
           data={appointments}
           keyExtractor={(r) => r.id}
           loading={loading}
-          emptyTitle="No appointments scheduled"
+          emptyTitle="No appointments match this filter"
           emptyDescription="Bookings from your clinic website or reception will appear here."
         />
       )}
@@ -195,6 +213,6 @@ export default function ReceptionistAppointmentsPage() {
           </div>
         )}
       </Drawer>
-    </main>
+    </div>
   );
 }

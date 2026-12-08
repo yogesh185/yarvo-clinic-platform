@@ -74,31 +74,27 @@ export default function ReceptionQueueBoardPage() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-5xl space-y-4 px-6 py-10">
-        <Skeleton className="h-12 w-64" />
+      <div className="space-y-4">
+        <Skeleton className="h-32 w-full" />
         <Skeleton className="h-64 w-full" />
-      </main>
+      </div>
     );
   }
 
   if (error) {
-    return (
-      <main className="mx-auto max-w-4xl px-6 py-10">
-        <ErrorState description={error} onRetry={load} />
-      </main>
-    );
+    return <ErrorState description={error} onRetry={load} />;
   }
 
   if (!state?.queue) {
     return (
-      <main className="mx-auto max-w-4xl px-6 py-10">
-        <EmptyState
-          title="No active queue for today"
-          description="Check in an appointment to initialize today's live token queue."
-        />
-      </main>
+      <EmptyState
+        title="No active queue for today"
+        description="Check in an appointment from Appointments to initialize today's live token queue."
+      />
     );
   }
+
+  const nextWaiting = state.entries.find((e) => e.status === "waiting");
 
   const columns: DataTableColumn<{ id: string; token_number: number; position: number; status: string }>[] = [
     {
@@ -131,37 +127,50 @@ export default function ReceptionQueueBoardPage() {
   ];
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-6 py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4E7EC] pb-5">
+    <div className="space-y-6">
+      <section className="grid gap-4 rounded-[12px] border border-[#E4E7EC] bg-white p-6 md:grid-cols-3 md:items-center">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-[#172033]">Live Token Queue</h1>
-            <StatusBadge
-              label={state.queue.status}
-              variant={state.queue.status === "active" ? "success" : "warning"}
-            />
-          </div>
-          <p className="mt-1 text-sm text-[#667085]">
-            Current Token: <strong className="text-[#172033]">#{state.queue.current_token}</strong>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#667085]">
+            Now Serving
+          </p>
+          <p className="mt-1 font-mono text-4xl font-bold text-[#315CFF]">
+            #{state.queue.current_token}
+          </p>
+          <StatusBadge
+            label={state.queue.status}
+            variant={state.queue.status === "active" ? "success" : "warning"}
+            className="mt-2"
+          />
+        </div>
+
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#667085]">
+            Next Waiting
+          </p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#172033]">
+            {nextWaiting ? `#${nextWaiting.token_number}` : "None"}
+          </p>
+          <p className="mt-1 text-xs text-[#667085]">
+            Avg wait: ~{state.queue.avg_wait_minutes} mins/patient
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 md:justify-end">
           <Button onClick={() => void queueAction("call-next")}>Call Next</Button>
           <Button variant="outline" onClick={() => void queueAction("recall")}>
             Recall
           </Button>
           {state.queue.status === "active" ? (
             <Button variant="secondary" onClick={() => void queueAction("pause")}>
-              Pause Queue
+              Pause
             </Button>
           ) : (
             <Button variant="secondary" onClick={() => void queueAction("resume")}>
-              Resume Queue
+              Resume
             </Button>
           )}
         </div>
-      </header>
+      </section>
 
       {toast && (
         <Toast
@@ -178,6 +187,6 @@ export default function ReceptionQueueBoardPage() {
         keyExtractor={(r) => r.id}
         emptyTitle="No tokens in queue"
       />
-    </main>
+    </div>
   );
 }

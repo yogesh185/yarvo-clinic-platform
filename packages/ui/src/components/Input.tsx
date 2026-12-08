@@ -37,7 +37,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            "h-10 w-full rounded-[8px] border bg-white px-3 text-sm text-[#172033] placeholder:text-[#667085]",
+            "h-11 w-full rounded-[8px] border bg-white px-3 text-base text-[#172033] placeholder:text-[#667085] md:h-10 md:text-sm",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#315CFF] focus-visible:ring-offset-1",
             "disabled:cursor-not-allowed disabled:bg-[#F7F8FA] disabled:opacity-60",
             error ? "border-[#B42318] focus-visible:ring-[#B42318]" : "border-[#E4E7EC]",

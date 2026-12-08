@@ -13,3 +13,6 @@ export * from "./components/Toast";
 export * from "./components/Skeleton";
 export * from "./components/EmptyState";
 export * from "./components/ErrorState";
+export * from "./components/Breadcrumbs";
+export * from "./components/CommandPalette";
+export * from "./components/YarvoLogo";

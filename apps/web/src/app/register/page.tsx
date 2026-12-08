@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { Button, Input, Toast } from "@yarvo/ui";
 import { signupSchema } from "@yarvo/validation";
+import { AuthSplitShell } from "@/components/auth/AuthSplitShell";
+import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import { createSupabaseBrowserClient } from "@/infrastructure/supabase/client";
 
 export default function RegisterPage() {
@@ -46,30 +48,33 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
-      <div className="rounded-[12px] border border-[#E4E7EC] bg-white p-8 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#315CFF]">YARVO Health</p>
-        <h1 className="mt-1 text-2xl font-bold text-[#172033]">Create your clinic account</h1>
-        <p className="mt-1 text-sm text-[#667085]">
-          Start with your owner account. You&apos;ll configure your clinic profile next.
-        </p>
+    <AuthSplitShell
+      title="Launch your clinic workspace"
+      subtitle="Create your clinic owner account. Setup takes less than 2 minutes."
+    >
+      {error && (
+        <div className="mb-4">
+          <Toast variant="error" title="Registration failed" description={error} />
+        </div>
+      )}
 
-        {error && (
-          <div className="mt-4">
-            <Toast variant="error" title="Registration failed" description={error} />
-          </div>
-        )}
+      {submitted ? (
+        <Toast
+          variant="success"
+          title="Verify your email"
+          description="We sent a verification link to your email address. Verify to continue clinic setup."
+        />
+      ) : (
+        <>
+          <GoogleAuthButton label="Sign up with Google" onError={setError} />
 
-        {submitted ? (
-          <div className="mt-6">
-            <Toast
-              variant="success"
-              title="Verify your email"
-              description="We sent a verification link to your email address. Verify to continue clinic setup."
-            />
+          <div className="my-5 flex items-center gap-3 text-xs text-[#667085]">
+            <span className="h-px flex-1 bg-[#E4E7EC]" />
+            <span>or sign up with email</span>
+            <span className="h-px flex-1 bg-[#E4E7EC]" />
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+
+          <form onSubmit={handleSubmit} className="space-y-4">
             <Input
               label="Full name"
               required
@@ -97,15 +102,15 @@ export default function RegisterPage() {
               Create account
             </Button>
           </form>
-        )}
+        </>
+      )}
 
-        <p className="mt-6 text-center text-xs text-[#667085]">
-          Already have an account?{" "}
-          <Link href="/login" className="font-medium text-[#315CFF] hover:underline">
-            Sign in
-          </Link>
-        </p>
-      </div>
-    </main>
+      <p className="mt-6 text-center text-xs text-[#667085]">
+        Already have an account?{" "}
+        <Link href="/login" className="font-medium text-[#315CFF] hover:underline">
+          Sign in
+        </Link>
+      </p>
+    </AuthSplitShell>
   );
 }
