@@ -1,0 +1,25 @@
+export const designTokens = {
+  colors: {
+    primary: "#315CFF",
+    primaryHover: "#2449D8",
+    primarySoft: "#EEF2FF",
+    background: "#F7F8FA",
+    surface: "#FFFFFF",
+    textPrimary: "#172033",
+    textSecondary: "#667085",
+    success: "#15803D",
+    successBg: "#DCFCE7",
+    warning: "#B45309",
+    warningBg: "#FEF3C7",
+    error: "#B42318",
+    errorBg: "#FEE4E2",
+    border: "#E4E7EC",
+  },
+  radius: {
+    sm: "8px",
+    md: "10px",
+    lg: "12px",
+  },
+  spacingBasePx: 4,
+  fontFamily: "Inter, system-ui, sans-serif",
+} as const;

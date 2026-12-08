@@ -1,0 +1,20 @@
+{
+  "name": "@yarvo/config",
+  "version": "0.0.1",
+  "private": true,
+  "exports": {
+    "./tsconfig/base": "./tsconfig.base.json",
+    "./tsconfig/nextjs": "./tsconfig.nextjs.json",
+    "./tsconfig/library": "./tsconfig.library.json",
+    "./eslint/base": "./eslint.base.mjs",
+    "./tailwind/preset": "./tailwind.preset.ts"
+  },
+  "dependencies": {
+    "@eslint/js": "^9.17.0",
+    "typescript-eslint": "^8.19.0"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "extends": "@yarvo/config/tsconfig/library",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts"]
+}
