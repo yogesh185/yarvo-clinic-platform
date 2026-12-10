@@ -101,6 +101,20 @@ function createInMemoryAppointmentRepo(): AppointmentRepository & { countAppoint
       found.status = toStatus;
     },
 
+    async checkInAndIssueToken({ tenantId, appointmentId, publicToken }) {
+      const found = appointments.find((a) => a.tenant_id === tenantId && a.id === appointmentId);
+      if (!found) throw new AppError("APPOINTMENT_NOT_FOUND", "Not found", 404);
+      assertValidTransition(found.status, "checked_in");
+      found.status = "checked_in";
+      return {
+        id: appointmentId,
+        status: "checked_in",
+        queueId: "q-today",
+        tokenNumber: 1,
+        publicToken,
+      };
+    },
+
     async rescheduleAppointmentTimes({ tenantId, appointmentId, startsAt, endsAt }) {
       const found = appointments.find((a) => a.tenant_id === tenantId && a.id === appointmentId);
       if (found) {

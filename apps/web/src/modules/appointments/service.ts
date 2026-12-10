@@ -162,18 +162,33 @@ export class AppointmentService {
     });
   }
 
-  checkIn(params: {
+  async checkIn(params: {
     tenantId: string;
     appointmentId: string;
     actorUserId: string;
     correlationId: string;
   }) {
-    return this.transition({
-      ...params,
-      toStatus: "checked_in",
-      reason: "Patient checked in",
-      auditAction: "appointment.checked_in",
+    const publicToken = `${crypto.randomUUID().replace(/-/g, "")}${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`;
+    const result = await this.repo.checkInAndIssueToken({
+      tenantId: params.tenantId,
+      appointmentId: params.appointmentId,
+      actorUserId: params.actorUserId,
+      publicToken,
     });
+
+    if (this.auditClient) {
+      await recordAuditEvent(this.auditClient, {
+        tenantId: params.tenantId,
+        actorUserId: params.actorUserId,
+        action: "appointment.checked_in",
+        resourceType: "appointment",
+        resourceId: params.appointmentId,
+        correlationId: params.correlationId,
+        metadata: { tokenNumber: result.tokenNumber },
+      });
+    }
+
+    return result;
   }
 
   complete(params: {

@@ -12,6 +12,14 @@ export interface BookedAppointmentResult {
   patient_id: string;
 }
 
+export interface CheckInTokenResult {
+  id: string;
+  status: "checked_in";
+  queueId: string;
+  tokenNumber: number;
+  publicToken: string;
+}
+
 export interface AppointmentRepository {
   getServiceDuration(tenantId: string, serviceId: string): Promise<number>;
   getBookingSettings(tenantId: string): Promise<{ autoConfirm: boolean; bufferMinutes: number }>;
@@ -42,6 +50,12 @@ export interface AppointmentRepository {
     actorUserId: string;
     reason: string;
   }): Promise<void>;
+  checkInAndIssueToken(params: {
+    tenantId: string;
+    appointmentId: string;
+    actorUserId: string;
+    publicToken: string;
+  }): Promise<CheckInTokenResult>;
   rescheduleAppointmentTimes(params: {
     tenantId: string;
     appointmentId: string;
@@ -159,6 +173,31 @@ export function createSupabaseAppointmentRepository(client: SupabaseClient): App
         changed_by: actorUserId,
         reason,
       });
+    },
+
+    async checkInAndIssueToken({ tenantId, appointmentId, actorUserId, publicToken }) {
+      const { data, error } = await client.rpc("check_in_and_issue_token_tx", {
+        p_tenant_id: tenantId,
+        p_appointment_id: appointmentId,
+        p_actor_user_id: actorUserId,
+        p_public_token: publicToken,
+      });
+
+      if (error) {
+        if (error.message.includes("APPOINTMENT_NOT_FOUND")) {
+          throw new AppError("APPOINTMENT_NOT_FOUND", "Appointment not found.", 404);
+        }
+        if (error.message.includes("INVALID_STATUS_TRANSITION")) {
+          throw new AppError(
+            "INVALID_STATUS_TRANSITION",
+            "Only confirmed appointments can be checked in.",
+            409,
+          );
+        }
+        throw new AppError("CHECKIN_FAILED", "Unable to check in patient.", 500);
+      }
+
+      return data as CheckInTokenResult;
     },
 
     async rescheduleAppointmentTimes({ tenantId, appointmentId, startsAt, endsAt, actorUserId, reason }) {

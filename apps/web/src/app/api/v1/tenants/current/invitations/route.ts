@@ -5,6 +5,27 @@ import { jsonError, jsonOk } from "@/lib/http";
 import { requireAuthorizedContext } from "@/modules/auth/context";
 import { inviteStaffMember } from "@/modules/invitations/service";
 
+export async function GET() {
+  try {
+    const ctx = await requireAuthorizedContext("staff.read");
+    const { data, error } = await ctx.supabase
+      .from("tenant_invitations")
+      .select("id, email, expires_at, accepted_at, revoked_at, created_at, roles(name)")
+      .eq("tenant_id", ctx.user.tenantId)
+      .is("accepted_at", null)
+      .is("revoked_at", null)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      throw new AppError("INVITATIONS_LIST_FAILED", "Unable to load pending invitations.", 500);
+    }
+
+    return jsonOk({ invitations: data ?? [] }, { requestId: ctx.correlationId });
+  } catch (err) {
+    return jsonError(err);
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const ctx = await requireAuthorizedContext("staff.invite");
@@ -23,11 +44,11 @@ export async function POST(request: NextRequest) {
       input: parsed.data,
     });
 
-    // Email delivery is wired in M8; in M1 we return invitationId and expiresAt without leaking token hashes.
     return jsonOk(
       {
         invitationId: result.invitationId,
         expiresAt: result.expiresAt,
+        invitePath: `/invite/${result.rawToken}`,
       },
       { requestId: ctx.correlationId },
       201,

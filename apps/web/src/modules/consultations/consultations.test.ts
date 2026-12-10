@@ -29,6 +29,9 @@ function createInMemoryConsultationRepo(): ConsultationRepository {
     async listNotes() {
       return [...notes].sort((a, b) => b.version - a.version);
     },
+    async listDiagnoses() {
+      return [];
+    },
     async appendNoteVersion({ authorUserId, input }) {
       const version = notes.length + 1;
       const entry: ClinicalNoteVersion = {

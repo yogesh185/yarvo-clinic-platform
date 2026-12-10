@@ -25,6 +25,14 @@ export interface ClinicalNoteVersion {
   created_at: string;
 }
 
+export interface DiagnosisRecord {
+  id: string;
+  icd10_code: string;
+  label: string;
+  is_primary: boolean;
+  created_at: string;
+}
+
 export interface ConsultationRepository {
   getConsultationWithDoctor(tenantId: string, consultationId: string): Promise<ConsultationRecord | null>;
   startFromAppointment(params: {
@@ -33,6 +41,7 @@ export interface ConsultationRepository {
     actorUserId: string;
   }): Promise<ConsultationRecord>;
   listNotes(tenantId: string, consultationId: string): Promise<ClinicalNoteVersion[]>;
+  listDiagnoses(tenantId: string, consultationId: string): Promise<DiagnosisRecord[]>;
   appendNoteVersion(params: {
     tenantId: string;
     consultationId: string;
@@ -191,6 +200,16 @@ export function createSupabaseConsultationRepository(client: SupabaseClient): Co
       }
 
       return data as ClinicalNoteVersion;
+    },
+
+    async listDiagnoses(tenantId, consultationId) {
+      const { data } = await client
+        .from("diagnoses")
+        .select("id, icd10_code, label, is_primary, created_at")
+        .eq("tenant_id", tenantId)
+        .eq("consultation_id", consultationId)
+        .order("created_at", { ascending: false });
+      return (data ?? []) as DiagnosisRecord[];
     },
 
     async addDiagnosis({ tenantId, consultationId, input }) {

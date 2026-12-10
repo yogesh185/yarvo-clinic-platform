@@ -4,7 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BriefcaseMedical,
   Calendar,
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -15,6 +17,7 @@ import {
   Users,
   UserCog,
 } from "lucide-react";
+import type { PermissionKey } from "@yarvo/permissions";
 import {
   Breadcrumbs,
   CommandPalette,
@@ -25,31 +28,47 @@ import {
   type CommandItem,
 } from "@yarvo/ui";
 
-const NAV_GROUPS = [
+interface MembershipSummary {
+  tenantId: string;
+  name: string;
+  slug: string;
+  roles: string[];
+}
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  requiredPermission?: PermissionKey;
+}
+
+const NAV_GROUPS: Array<{ label: string; items: readonly NavItem[] }> = [
   {
     label: "Operations",
     items: [
       { href: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/app/appointments", label: "Appointments", icon: Calendar },
-      { href: "/app/queue", label: "Live Queue", icon: Ticket },
-      { href: "/app/patients", label: "Patients", icon: Users },
+      { href: "/app/appointments", label: "Appointments", icon: Calendar, requiredPermission: "appointment.read" },
+      { href: "/app/queue", label: "Live Queue", icon: Ticket, requiredPermission: "appointment.read" },
+      { href: "/app/patients", label: "Patients", icon: Users, requiredPermission: "patient.read" },
     ],
   },
   {
     label: "Clinical",
     items: [
-      { href: "/app/consultations", label: "Consultations", icon: Stethoscope },
+      { href: "/app/consultations", label: "Consultations", icon: Stethoscope, requiredPermission: "consultation.read" },
     ],
   },
   {
     label: "Clinic Setup",
     items: [
-      { href: "/app/staff", label: "Staff & Roles", icon: UserCog },
-      { href: "/app/onboarding", label: "Setup Wizard", icon: Settings },
-      { href: "/app/settings", label: "Settings", icon: Settings },
+      { href: "/app/doctors", label: "Doctors & Schedules", icon: BriefcaseMedical, requiredPermission: "clinic.settings.read" },
+      { href: "/app/services", label: "Services & Pricing", icon: ClipboardList, requiredPermission: "clinic.settings.read" },
+      { href: "/app/staff", label: "Staff & Roles", icon: UserCog, requiredPermission: "staff.read" },
+      { href: "/app/onboarding", label: "Setup Wizard", icon: Settings, requiredPermission: "clinic.settings.read" },
+      { href: "/app/settings", label: "Settings", icon: Settings, requiredPermission: "clinic.settings.read" },
     ],
   },
-] as const;
+];
 
 const ROUTE_LABELS: Record<string, string> = {
   app: "Clinic",
@@ -58,6 +77,8 @@ const ROUTE_LABELS: Record<string, string> = {
   queue: "Live Queue",
   patients: "Patients",
   consultations: "Consultations",
+  doctors: "Doctors & Schedules",
+  services: "Services & Pricing",
   staff: "Staff & Roles",
   onboarding: "Setup Wizard",
   settings: "Settings",
@@ -86,6 +107,32 @@ export function ClinicAppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [cmdOpen, setCmdOpen] = React.useState(false);
+  const [memberships, setMemberships] = React.useState<MembershipSummary[]>([]);
+  const [activeTenantId, setActiveTenantId] = React.useState<string>("");
+  const [permissions, setPermissions] = React.useState<PermissionKey[] | null>(null);
+
+  React.useEffect(() => {
+    async function loadSessionMeta() {
+      try {
+        const res = await fetch("/api/v1/auth/memberships");
+        const json = (await res.json()) as {
+          data?: {
+            memberships: MembershipSummary[];
+            activeTenantId: string | null;
+            permissions: PermissionKey[];
+          };
+        };
+        if (json.data) {
+          setMemberships(json.data.memberships);
+          setActiveTenantId(json.data.activeTenantId ?? "");
+          setPermissions(json.data.permissions);
+        }
+      } catch {
+        // Leave permissions null on transient failure so navigation remains usable
+      }
+    }
+    void loadSessionMeta();
+  }, [pathname]);
 
   // Full-screen focused flow for create-clinic
   if (pathname === "/app/create-clinic") {
@@ -94,7 +141,17 @@ export function ClinicAppShell({ children }: { children: React.ReactNode }) {
 
   const breadcrumbs = buildBreadcrumbs(pathname);
 
-  const commandItems: CommandItem[] = NAV_GROUPS.flatMap((g) =>
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) =>
+        !item.requiredPermission ||
+        permissions === null ||
+        permissions.includes(item.requiredPermission),
+    ),
+  })).filter((g) => g.items.length > 0);
+
+  const commandItems: CommandItem[] = visibleGroups.flatMap((g) =>
     g.items.map((item) => ({
       id: item.href,
       label: item.label,
@@ -103,15 +160,46 @@ export function ClinicAppShell({ children }: { children: React.ReactNode }) {
     })),
   );
 
+  async function handleSwitchTenant(tenantId: string) {
+    setActiveTenantId(tenantId);
+    await fetch("/api/v1/auth/switch-tenant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tenantId }),
+    });
+    window.location.reload();
+  }
+
   async function handleLogout() {
     await fetch("/api/v1/auth/logout", { method: "POST" });
     router.push("/login");
     router.refresh();
   }
 
+  const renderClinicSwitcher = () =>
+    memberships.length > 0 ? (
+      <div className="px-1">
+        <label htmlFor="clinic-switcher" className="sr-only">
+          Active Clinic
+        </label>
+        <select
+          id="clinic-switcher"
+          value={activeTenantId}
+          onChange={(e) => void handleSwitchTenant(e.target.value)}
+          className="h-9 w-full rounded-[8px] border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 text-xs font-semibold text-[#172033] focus:outline-none focus:ring-2 focus:ring-[#315CFF]"
+        >
+          {memberships.map((m) => (
+            <option key={m.tenantId} value={m.tenantId}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+      </div>
+    ) : null;
+
   const renderNavLinks = (onNavigate?: () => void) => (
     <div className="space-y-6">
-      {NAV_GROUPS.map((group) => (
+      {visibleGroups.map((group) => (
         <div key={group.label}>
           <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
             {group.label}
@@ -148,10 +236,11 @@ export function ClinicAppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen bg-[#F7F8FA] pb-16 lg:pb-0">
       {/* Desktop Sidebar */}
       <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-[#E4E7EC] bg-white p-4 lg:flex">
-        <div className="space-y-6">
+        <div className="space-y-5">
           <Link href="/app/dashboard" className="block px-2 py-1">
             <YarvoLogo showSubtitle />
           </Link>
+          {renderClinicSwitcher()}
           <nav aria-label="Clinic sidebar">{renderNavLinks()}</nav>
         </div>
 
@@ -205,8 +294,11 @@ export function ClinicAppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Drawer */}
       <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} side="left" title="YARVO Clinic">
-        <div className="flex h-full flex-col justify-between">
-          {renderNavLinks(() => setDrawerOpen(false))}
+        <div className="flex h-full flex-col justify-between space-y-4">
+          <div className="space-y-4">
+            {renderClinicSwitcher()}
+            {renderNavLinks(() => setDrawerOpen(false))}
+          </div>
           <button
             type="button"
             onClick={() => void handleLogout()}

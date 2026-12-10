@@ -65,7 +65,10 @@ export class ConsultationService {
       assignedDoctorUserId: consultation.assigned_doctor_user_id,
     });
 
-    const notes = await this.repo.listNotes(params.user.tenantId, params.consultationId);
+    const [notes, diagnoses] = await Promise.all([
+      this.repo.listNotes(params.user.tenantId, params.consultationId),
+      this.repo.listDiagnoses(params.user.tenantId, params.consultationId),
+    ]);
 
     if (this.auditClient) {
       await recordAuditEvent(this.auditClient, {
@@ -78,7 +81,7 @@ export class ConsultationService {
       });
     }
 
-    return { consultation, notes };
+    return { consultation, notes, diagnoses };
   }
 
   async appendNote(params: {
